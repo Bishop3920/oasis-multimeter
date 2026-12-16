@@ -416,7 +416,7 @@ function solve(time,dt,chk){
   const g=(a,b,x,i=0)=>{G[a][a]+=x;G[b][b]+=x;G[a][b]-=x;G[b][a]-=x;G[a][n]+=i;G[b][n]-=i};
   for(const c of list){
    const[a,b,d]=c.n,st=chk?c.s2:c.s,S=spec(c);
-   const diode=(key,a,k,vf,ron,vz)=>{const q=st[key]||0;q==1?g(a,k,1/ron,vf/ron):q==-1?g(a,k,1/ron,-vz/ron):g(a,k,1e-9);test.push(v=>{const x=v[a]-v[k],w=q==1?(x<vf?0:1):q==-1?(x>-vz?0:-1):x>vf?1:vz&&x<-vz?-1:0;return w!=q&&(()=>st[key]=w)})};
+   const diode=(key,a,k,vf,ron,vz)=>{const q=st[key]||0;q==1?g(a,k,1/ron,vf/ron):q==-1?g(a,k,1/ron,-vz/ron):g(a,k,c.k=='LED'?1e-6:1e-9);test.push(v=>{const x=v[a]-v[k],w=q==1?(x<vf?0:1):q==-1?(x>-vz?0:-1):x>vf?1:vz&&x<-vz?-1:0;return w!=q&&(()=>st[key]=w)})};
    const mode=fn=>test.push(v=>{const o=st.c||0,w=fn(v,o);return w!=o&&(()=>st.c=w)});
    if(c.k=='R')g(a,b,1/Math.max(c.v,.1));
    else if(c.k=='E'||c.k=='C'){const x=1/(dt/(c.v*1e-6)+S.esr);g(a,b,x,x*(c.vc||0));g(a,b,1/S.leak)}
@@ -453,7 +453,7 @@ function step(){
   const di=(x,vf,ron,vz)=>s.d==1?(x-vf)/ron:s.d==-1?(x+vz)/ron:0;
   if(c.k=='R'){I=V/c.v;q=V*I/c.w;flow(h[0],h[1],I)}
   else if(c.k=='E'||c.k=='C'){const C=c.v*1e-6;I=(V-(c.vc||0))/(.05/C+S.esr);c.vc=(c.vc||0)+I*.05/C;P=I*I*S.esr;flow(h[0],h[1],I);c.fill=Math.min(1,Math.abs(c.vc)/c.rt);kill=Math.abs(V)>c.rt;rev=c.k=='E'&&V<-1}
-  else if(c.k=='LED'){I=di(V,S.vf,15);q=I/.03;c.glow=Math.min(1,I/.02);flow(h[0],h[1],I);if(I>.001&&!cheered&&!msg){cheered=true;react('ok');say('LED eka paththu una! 💡')}}
+  else if(c.k=='LED'){I=di(V,S.vf,15);q=I/.03;kill=-V>50;c.glow=Math.min(1,I/.02);flow(h[0],h[1],I);if(I>.001&&!cheered&&!msg){cheered=true;react('ok');say('LED eka paththu una! 💡')}}
   else if(c.k=='D'){I=di(V,S.vf,S.r);q=Math.abs(I)/S.Im;kill=-V>S.Vm;flow(h[0],h[1],I)}
   else if(c.k=='Z'){I=di(V,.7,5,S.z);q=Math.abs(V*I)/S.P;flow(h[0],h[1],I)}
   else if(c.k=='DC'||c.k=='AC'){I=((c.k=='DC'?c.v:c.v*Math.SQRT2*Math.sin(2*Math.PI*1.5*t))-V)*2;P=Math.abs(V*I);flow(h[1],h[0],I)}
@@ -552,9 +552,9 @@ function options(){
  let h='';
  if(LIB[k]){opt.m[k]??=LIB[k][0].n;h=I('q','Search part',find)+`<label>Part<select data-o="m" id="plist">${list()}</select></label>`;if(opt.m[k]=='Generic')h+=I('g',GK[k][1],opt.g[k]??LIB[k][0][GK[k][0]])}
  if(k=='R')h=S('R','Value',E.includes(opt.R)?E:[opt.R,...E],x=>F(x,'Ω'))+I('custom','Custom (330, 4k7)')+S('w','Wattage',[.25,.5,1,5],x=>x+' W');
- if(k=='E'||k=='C')h+=I(k,'µF',opt[k])+S('rating','Rated V',[6.3,10,16,25,50,100]);
+ if(k=='E'||k=='C')h+=I(k,'µF',opt[k])+S('rating','Rated V',[6.3,10,16,25,50,100,250,400,450]);
  if(k=='DC')h=S('DC','Volts',[3,5,9,12,24]);
- if(k=='AC')h=S('AC','Volts AC',[6,12,24]);
+ if(k=='AC')h=S('AC','Volts AC',[6,12,24,230,250]);
  if(k=='W')h=S('W','Insulation',['red','black','yellow']);
  if(['R','E','C','LED','D','Z','NPN','PNP','MOS','W','REG'].includes(k))h+=`<button data-smd>${k=='W'?(smd?'Solder bridge':'Jumper wire'):smd?'SMD (bottom)':'Through-Hole (top)'}</button>`;
  $('opts').innerHTML=h;
@@ -589,7 +589,7 @@ function tri(h,dir){const c=h%16,r=h/16|0,[dx,dy]=DIR[dir],a=[0,1,2].map(i=>[c+d
 function add(h){
  const m=opt.m[tool]||(LIB[tool]&&LIB[tool][0].n),c={k:tool,h,s:{},m,g:opt.g[tool],w:opt.w,col:opt.W,v:opt[tool],rt:opt.rating,smd:smd&&!['DC','AC','SW'].includes(tool),on:false,dir:0};
  if(tool=='LED')c.v=spec(c).col;
- parts.push(c);selP=c;changed()}
+ parts.push(c);selP=c;changed();if(tool=='AC'&&c.v>=230)say(c.v+'V line eka! Parissamin ⚡')}
 $('board').onclick=e=>{
  const b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*350,y=(e.clientY-b.top)/b.height*230;
  let col=Math.round((x-25)/20);const row=Math.round((y-25)/20);
