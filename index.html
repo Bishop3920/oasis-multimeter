@@ -71,6 +71,16 @@ button,select,input{transition:.2s}button:active{transform:scale(.95)}.on{box-sh
 #sheet.open{transform:none}.bar{height:12px;border-radius:8px;background:#333;overflow:hidden}.bar i{display:block;height:100%;transition:width .2s}
 #bubble{position:fixed;right:8px;bottom:112px;max-width:200px;background:#fff;color:#111;border-radius:14px 14px 2px 14px;padding:8px 12px;font-weight:700;z-index:6;opacity:0;transition:.3s;pointer-events:none}#bubble.show{opacity:1;transform:translateY(-6px)}
 #board *{pointer-events:none}
+#strip{position:sticky;top:env(safe-area-inset-top,0px);z-index:3}
+#layers{display:none;position:fixed;left:0;right:0;bottom:0;max-height:42vh;overflow:auto;z-index:5;background:#121b23f7;border:1px solid #6fd3ff55;border-radius:18px 18px 0 0;padding:8px}
+#layers.open{display:block}body.lay{padding-bottom:46vh}body.lay #guy,body.lay #bubble{bottom:43vh}
+#layers button{min-height:40px;min-width:40px;padding:2px 8px;font-size:13px;flex:none;background:#1c252c;color:#fff;border:1px solid #44525c;border-radius:9px}
+.lr{display:flex;align-items:center;gap:5px;padding:3px;border-radius:10px;border:1px solid #ffffff14;margin-top:4px;font-size:14px}.lr.on{border-color:#4ff;box-shadow:0 0 10px #4ff8}
+.lr span.nm{flex:1;min-width:0;overflow-wrap:anywhere}.lr input[type=checkbox]{width:24px;min-height:24px;flex:none}.lr input.rn{flex:1;min-height:40px;width:40px}.grip{touch-action:none;cursor:grab;padding:8px 6px}
+#layers #sheet{position:static;transform:none;max-height:none;box-shadow:none;margin-top:8px;padding:10px;transition:none}#layers #sheet:not(.open){display:none}
+#guy.no{animation:no .25s 4}@keyframes no{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+#scope{width:100%;background:#06140d;border-radius:8px;margin-top:6px}
+@media(min-width:900px){#layers{left:auto;top:0;width:320px;max-height:100vh;border-radius:18px 0 0 18px}body.lay{padding-bottom:130px;padding-right:330px}body.lay #guy,body.lay #bubble{bottom:4px;right:330px}}
 </style>
 </head>
 <body>
@@ -94,6 +104,8 @@ button,select,input{transition:.2s}button:active{transform:scale(.95)}.on{box-sh
 </div>
 <section class="hb" id="hb" hidden>
 <div id="strip" aria-live="polite">POWER OFF</div>
+<svg id="scope" viewBox="0 0 320 70" hidden></svg>
+<div class="acts"><button id="blay">Layers</button><button id="bprobe">Probes</button><button id="bmode">Meter: Auto</button><button id="bswap">Swap Probes</button><button id="bscope">Send to Oscilloscope</button></div>
 <div id="pal"></div>
 <div class="row" id="opts"></div>
 <div class="acts"><button id="bflip">Flip board</button><button id="bzoom">Zoom</button><button id="brot">Rotate</button><button id="bdel">Delete</button><button id="bvolt">Show Voltages</button><button id="bclear">Clear board</button></div>
@@ -102,6 +114,7 @@ button,select,input{transition:.2s}button:active{transform:scale(.95)}.on{box-sh
 </section>
 <footer>Oasis Digital Multimeter Lab · Oasis Investments (Pvt) Ltd</footer>
 </main>
+<div id="layers"><div id="lbody"></div></div>
 <div id="sheet"></div><div id="bubble" role="status"></div>
 <canvas id="guy" class="idle" width="32" height="40" aria-hidden="true"></canvas>
 
@@ -401,22 +414,22 @@ REG:[{n:'7805',out:5,drop:2,Vm:35,Im:1,P:2},{n:'7812',out:12,drop:2,Vm:35,Im:1,P
 const GK={NPN:['h','hFE'],PNP:['h','hFE'],MOS:['r','Rds(on) Ω'],D:['vf','Vf (V)'],Z:['z','Zener V'],LED:['vf','Vf (V)'],E:['esr','ESR Ω'],C:['esr','ESR Ω'],REG:['out','Output V']};
 const spec=c=>{const L=LIB[c.k];if(!L)return{};return L.find(x=>x.n==c.m)||(c.m=='Generic'?{...L[0],n:'Generic',[GK[c.k][0]]:c.g??L[0][GK[c.k][0]]}:L.find(x=>x.z==c.v||x.col==c.v)||L[0])};
 const par=a=>{const u=[...Array(160).keys()],f=x=>u[x]==x?x:u[x]=f(u[x]);a.forEach(c=>{if(c.k=='W'||(c.k=='SW'&&c.on))u[f(c.h[0])]=f(c.h[1])});return f};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(parts.map(({k,h,v,rt,smd,on,dir,m,g,w,col,burn})=>({k,h,v,rt,smd,on,dir,m,g,w,col,burn}))))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(parts.map(({k,h,v,rt,smd,on,dir,m,g,w,col,burn,nm,hid,lock})=>({k,h,v,rt,smd,on,dir,m,g,w,col,burn,nm,hid,lock}))))}catch(e){}};
 try{const a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))parts=a.filter(c=>NAMES[c.k]&&c.h.every(h=>h>=0&&h<160)).map(c=>({w:.25,...c,s:{}}))}catch(e){}
 
 /* ---- solver: nodal analysis with piecewise-linear semiconductors ---- */
-function solve(time,dt,chk){
+function solve(time,dt,chk,m){
  const f=par(parts),id={};let n=0;
- const list=parts.filter(c=>c.k!='W'&&c.k!='SW'&&!c.burn&&!(chk&&c.k=='LED'));
+ const list=parts.filter(c=>c.k!='W'&&c.k!='SW'&&!c.burn&&!(chk&&c.k=='LED')&&!(m&&(c.k=='DC'||c.k=='AC')));
  const node=h=>{const x=f(h);return id[x]??=n++};
  list.forEach(c=>{c.n=c.h.map(node);if(chk)c.s2={...c.s}});
- let v=[];
+ const pa=m&&node(m[0]),pb=m&&node(m[1]);let v=[];
  for(let it=0;it<40;it++){
   const G=Array.from({length:n},(_,i)=>{const row=new Float64Array(n+1);row[i]=1e-9;return row}),test=[];
   const g=(a,b,x,i=0)=>{G[a][a]+=x;G[b][b]+=x;G[a][b]-=x;G[b][a]-=x;G[a][n]+=i;G[b][n]-=i};
   for(const c of list){
    const[a,b,d]=c.n,st=chk?c.s2:c.s,S=spec(c);
-   const diode=(key,a,k,vf,ron,vz)=>{const q=st[key]||0;q==1?g(a,k,1/ron,vf/ron):q==-1?g(a,k,1/ron,-vz/ron):g(a,k,c.k=='LED'?1e-6:1e-9);test.push(v=>{const x=v[a]-v[k],w=q==1?(x<vf?0:1):q==-1?(x>-vz?0:-1):x>vf?1:vz&&x<-vz?-1:0;return w!=q&&(()=>st[key]=w)})};
+   const diode=(key,a,k,vf,ron,vz)=>{const q=st[key]||0;q==1?g(a,k,1/ron,vf/ron):q==-1?g(a,k,1/ron,-vz/ron):g(a,k,c.k=='LED'&&!m?1e-6:1e-9);test.push(v=>{const x=v[a]-v[k],w=q==1?(x<vf?0:1):q==-1?(x>-vz?0:-1):x>vf?1:vz&&x<-vz?-1:0;return w!=q&&(()=>st[key]=w)})};
    const mode=fn=>test.push(v=>{const o=st.c||0,w=fn(v,o);return w!=o&&(()=>st.c=w)});
    if(c.k=='R')g(a,b,1/Math.max(c.v,.1));
    else if(c.k=='E'||c.k=='C'){const x=1/(dt/(c.v*1e-6)+S.esr);g(a,b,x,x*(c.vc||0));g(a,b,1/S.leak)}
@@ -432,6 +445,7 @@ function solve(time,dt,chk){
     if(st.c==1){G[i][q]+=10;G[i][o]-=10;G[i][n]-=10*V;G[o][q]-=10;G[o][o]+=10;G[o][n]+=10*V}else st.c==2?g(i,o,10,10*S.drop):g(i,o,1e-9);
     mode((v,m)=>{const set=v[q]+V,head=v[i]-v[o];if(!m)return head>S.drop&&v[o]<set?1:0;if(m==1)return set-v[o]<-1e-6?0:head<S.drop?2:1;return head-S.drop<-1e-6?0:v[o]>set?1:2})}
   }
+  if(m){G[pa][n]+=.001;G[pb][n]-=.001}
   for(let i=0;i<n;i++){let m=i;for(let j=i+1;j<n;j++)if(Math.abs(G[j][i])>Math.abs(G[m][i]))m=j;[G[i],G[m]]=[G[m],G[i]];
    for(let j=0;j<n;j++)if(j!=i&&G[j][i]){const k=G[j][i]/G[i][i];for(let q=i;q<=n;q++)G[j][q]-=k*G[i][q]}}
   v=G.map((row,i)=>row[n]/row[i]);
@@ -476,16 +490,34 @@ function power(x){
  on=x;sol=null;rms=0;cheered=false;if(x){msg='';short=null}
  parts.forEach(c=>{c.glow=0;c.rd=null;c.s={};c.vc=0;c.fill=0;if(!c.burn)c.heat=0});
  $('wrap').classList.toggle('live',x);$('power').textContent=x?'POWER ON':'POWER OFF';$('power').className=x?'on':''}
+let ohm=false,warned='',trace=[],ch1=null;
 function strip(){
  let p='';const[a,b]=pr;
- if(a!=null&&b!=null){
-  if(on&&sol){const x=sol.at(a),y=sol.at(b),f=par(parts);
-   if(f(a)==f(b))p='0 V';else if(x==null||y==null)p='-- (open hole)';
-   else{const d=x-y;rms+=(d*d-rms)*.04;p=parts.some(c=>c.k=='AC')?`${Math.sqrt(rms).toFixed(2)} V (AC)`:`${d.toFixed(2)} V DC`}}
-  else{const f=par(parts),c=f(a)==f(b);p=c?'BEEP ●))) connected':'OPEN';const key=a+','+b+c;if(c&&key!=beeped)tone(2000,.4);beeped=key}
-  p=' | Probes: '+p}
- $('strip').textContent=(msg||(on?'POWER ON':'POWER OFF'))+p}
-
+ if(!on)parts.forEach(c=>c.glow=0);
+ if(!pOn)p='';
+ else if(a==null||b==null)p='Place both probes';
+ else if(on&&sol){
+  if(ohm){p='Power OFF karanna!';const f=par(parts),across=parts.some(c=>(c.k=='DC'||c.k=='AC')&&!c.burn&&[f(c.h[0]),f(c.h[1])].sort()+''==[f(a),f(b)].sort()+''),key='o'+a+b+across;
+   if(key!=warned){warned=key;guy.classList.add('no');setTimeout(()=>guy.classList.remove('no'),1000);say(across?'Supply eka short wenawa! ⚡':'Power OFF karanna!');tone(150,.3,'sawtooth');if(across){short={t:Date.now(),f,n:[],h:a};tone(900,.1,'sawtooth',.1,.1)}}}
+  else{const x=sol.at(a),y=sol.at(b),f=par(parts);
+   if(f(a)==f(b))p='0.00 V';else if(x==null||y==null)p='OL (open hole)';
+   else{const d=x-y;rms+=(d*d-rms)*.04;p=parts.some(c=>c.k=='AC')?`~${Math.sqrt(rms).toFixed(2)} V AC`:`${d.toFixed(2)} V DC`}}}
+ else{warned='';const f=par(parts);let text,cont=false;
+  if(f(a)==f(b)){text='CONT 0.0 Ω';cont=true}
+  else{const q=solve(0,Infinity,false,[a,b]),V=q.at(a)-q.at(b),R=V/.001;
+   const j=parts.find(c=>(c.k=='LED'||c.k=='D'||c.k=='Z')&&!c.burn&&[q.f(c.h[0]),q.f(c.h[1])].sort()+''==[q.f(a),q.f(b)].sort()+'');
+   const lit=parts.find(c=>(c.s&&c.s.d==1)||(c.s&&c.s.b==1));
+   if(j&&q.f(j.h[0])==q.f(a)){text=`DIODE ${V.toFixed(3)} V`;if(j.k=='LED')j.glow=.25}
+   else if(R>6e7||j&&R>5e5)text='OL';
+   else if(lit&&V>.2)text=`DIODE ${V.toFixed(3)} V`;
+   else if(R<50){text=`CONT ${R.toFixed(1)} Ω`;cont=true}else text=F(R,'Ω')}
+  p=text;const key=a+','+b+cont;if(cont&&key!=beeped)tone(2000,.4);beeped=key}
+ $('strip').textContent=(msg||(on?'POWER ON':'POWER OFF'))+(p?' | '+p:'');
+ const sc=$('scope');if(ch1==null){sc.setAttribute('hidden','');return}
+ sc.removeAttribute('hidden');const x=on&&sol?sol.at(ch1):null,z=on&&sol&&b!=null?sol.at(b):null;
+ trace.push(x==null?0:x-(z||0));if(trace.length>160)trace.shift();
+ const top=Math.max(1,...trace.map(Math.abs));
+ sc.innerHTML=`<path d="M0 35H320" stroke="#2a5" stroke-dasharray="3"/><polyline fill="none" stroke="#ff5" stroke-width="2" points="${trace.map((y,i)=>i*2+','+(35-y/top*30)).join(' ')}"/><text x="4" y="12" font-size="11" fill="#9f9">CH1 ${XYn(ch1)} · ${trace.at(-1).toFixed(2)} V · ±${top.toFixed(1)} V</text>`}
 /* ---- drawing ---- */
 const X=c=>25+(bottom?15-c:c)*20,Y=r=>25+r*20,XY=h=>[X(h%16),Y(h/16|0)];
 const rc=(x,y,w,h,f,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${e}/>`;
@@ -534,11 +566,15 @@ function base(){
 let bg=base(),drawn='';
 function render(){
  let s=bg;
+ const vis=parts.filter(c=>!c.hid);
  if(volts&&sol){const u=[...new Set(parts.flatMap(c=>c.h))].map(h=>[h,sol.at(h)]).filter(x=>x[1]!=null),lo=Math.min(...u.map(x=>x[1])),hi=Math.max(...u.map(x=>x[1]));u.forEach(([h,x])=>s+=circ(...XY(h),10,`hsl(${220+140*(x-lo)/(hi-lo||1)},100%,55%)`,.75))}
- [...parts].sort((a,b)=>(!!b.smd!=bottom)-(!!a.smd!=bottom)).forEach(c=>s+=part(c));
- if(bottom)parts.forEach(c=>{if(!c.smd||c.k=='W')c.h.forEach(h=>s+=circ(...XY(h),5,'url(#sv)'))});
+ [...vis].sort((a,b)=>(!!b.smd!=bottom)-(!!a.smd!=bottom)).forEach(c=>s+=part(c));
+ if(bottom)vis.forEach(c=>{if(!c.smd||c.k=='W')c.h.forEach(h=>s+=circ(...XY(h),5,'url(#sv)'))});
  if(first!=null)s+=circ(...XY(first),8,'none',1,'stroke="#fff" stroke-width="2"');
- pr.forEach((h,i)=>{if(h!=null){const[x,y]=XY(h),c=i?'#111':'#e22';s+=ln([x,y],[x+(i?-9:9),y-22],c,4)+circ(x,y,3,c,1,'stroke="#fff"')}});
+ if(selP&&!selP.hid)selP.h.forEach(h=>s+=circ(...XY(h),8,'none',1,'stroke="#4ff" stroke-width="2" style="filter:drop-shadow(0 0 3px #4ff)"'));
+ if(pOn)[0,1].forEach(i=>{if(phid[i])return;const{x,y,gx,gy}=probe(i),c=i?'#111':'#e22';
+  s+=`<path d="M${gx} ${gy}C${gx} ${gy-45} ${175+(i?40:-40)} 60 ${175+(i?12:-12)} 0" fill="none" stroke="${c}" stroke-width="3" opacity=".85"/>`+ln([x,y],[gx,gy],'url(#sv)',3)+circ(gx,gy,9,c,1,`stroke="${armed==i?'#ff0':'#fff'}" stroke-width="${armed==i?3:1}"`)+tx(gx,gy+3,i?'−':'+')+circ(x,y,2,c);
+  const q=(Date.now()-snap[i])/300;if(q<1)s+=circ(x,y,4+q*12,'none',1-q,`stroke="${c}" stroke-width="2"`)});
  if(short&&Date.now()-short.t<1500){const[x,y]=XY(short.h);for(let i=0;i<10;i++){const q=Math.random()*7,d=8+Math.random()*25;s+=ln([x,y],[x+Math.cos(q)*d,y+Math.sin(q)*d],'#ffe600',2)}}
  if(s!=drawn)$('board').innerHTML=drawn=s}
 /* ---- UI ---- */
@@ -560,7 +596,7 @@ function options(){
  $('opts').innerHTML=h;
  [...$('pal').children].forEach(b=>b.classList.toggle('on',b.dataset.k==tool))}
 $('pal').innerHTML=Object.entries(NAMES).map(([k,n])=>`<button data-k="${k}">${icon(IC[k])}${n}</button>`).join('');
-$('pal').onclick=e=>{const b=e.target.closest?e.target.closest('button'):e.target;if(b&&b.dataset.k){tool=b.dataset.k;first=selP=null;find='';options();sheet()}};
+$('pal').onclick=e=>{const b=e.target.closest?e.target.closest('button'):e.target;if(b&&(b.dataset.k=='PR'||b.dataset.k=='PB')){pOn=true;armed=b.dataset.k=='PR'?0:1;phid[armed]=false;tool='sel';first=null;options();saveP();return}if(b&&b.dataset.k){armed=null;tool=b.dataset.k;first=selP=null;find='';options();sheet()}};
 $('opts').oninput=e=>{const k=e.target.dataset.o,v=e.target.value;
  if(k=='q'){find=v;$('plist').innerHTML=list();const o=$('plist').value;if(o)opt.m[tool]=o}
  else if(k=='m'){opt.m[tool]=v;options()}
@@ -584,40 +620,107 @@ $('sheet').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
 $('bvolt').onclick=e=>{volts=!volts;e.target.classList.toggle('on',volts);render()};
 function flip(x){if(x==bottom)return;bottom=x;bg=base();const b=$('board');b.classList.remove('flip');void b.getBoundingClientRect();b.classList.add('flip');render()}
 $('opts').onclick=e=>{if(e.target.hasAttribute('data-smd')){smd=!smd;options();flip(smd)}};
-function changed(){short=null;msg='';save();render()}
+function changed(){short=null;msg='';save();render();layers()}
 function tri(h,dir){const c=h%16,r=h/16|0,[dx,dy]=DIR[dir],a=[0,1,2].map(i=>[c+dx*i,r+dy*i]);return a.every(([x,y])=>x>=0&&x<16&&y>=0&&y<10)?a.map(([x,y])=>y*16+x):null}
 function add(h){
  const m=opt.m[tool]||(LIB[tool]&&LIB[tool][0].n),c={k:tool,h,s:{},m,g:opt.g[tool],w:opt.w,col:opt.W,v:opt[tool],rt:opt.rating,smd:smd&&!['DC','AC','SW'].includes(tool),on:false,dir:0};
  if(tool=='LED')c.v=spec(c).col;
- parts.push(c);selP=c;changed();if(tool=='AC'&&c.v>=230)say(c.v+'V line eka! Parissamin ⚡')}
+ name(c);parts.push(c);selP=c;changed();if(tool=='AC'&&c.v>=230)say(c.v+'V line eka! Parissamin ⚡')}
 $('board').onclick=e=>{
  const b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*350,y=(e.clientY-b.top)/b.height*230;
  let col=Math.round((x-25)/20);const row=Math.round((y-25)/20);
  if(col<0||col>15||row<0||row>9)return;if(bottom)col=15-col;
  const h=row*16+col;
- if(tool=='PR'||tool=='PB'){pr[tool=='PR'?0:1]=h;rms=0;beeped='';if(tool=='PR')tool='PB';options()}
+ if(swallow){swallow=false;return}
+ if(armed!=null){place(armed,h);armed=null}
  else if(tool=='sel'){
   const dist=c=>{const a=XY(c.h[0]),z=XY(c.h.at(-1)),dx=z[0]-a[0],dy=z[1]-a[1],q=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-q*dx,y-a[1]-q*dy)-(c.k=='W'?0:2)};
-  const hit=[...parts].reverse().sort((a,b)=>dist(a)-dist(b))[0];
+  const hit=parts.filter(c=>!c.hid).reverse().sort((a,b)=>dist(a)-dist(b))[0];
   selP=hit&&dist(hit)<10?hit:null;
   if(selP&&selP.k=='SW'){selP.on=!selP.on;tone(500,.04);changed()}
-  sheet()}
+  sheet();layers(true)}
  else if(PINS[tool]){const d=[0,1,2,3].find(d=>tri(h,d));add(tri(h,d));selP.dir=d;save()}
  else if(first==null){first=h;tone(1200,.03)}
  else if(first!=h){const a=first;first=null;add([a,h]);tone(900,.05)}
  render()};
-$('brot').onclick=()=>{const c=selP;if(!c)return;
- if(PINS[c.k]){for(let i=1;i<4;i++){const d=(c.dir+i)%4,h=tri(c.h[0],d);if(h){c.h=h;c.dir=d;break}}}else c.h.reverse();
- c.s={};c.vc=0;changed()};
-$('bdel').onclick=()=>{if(selP){parts=parts.filter(c=>c!=selP);selP=null;changed()}else msg='Choose Select and tap a part first'};
+$('brot').onclick=()=>{if(selP){rot(selP);changed()}};
+$('bdel').onclick=()=>{if(selP){del([selP]);changed();sheet()}else msg='Choose Select and tap a part first'};
 let arm=0;
 $('bclear').onclick=e=>{const b=e.target;if(!arm){b.textContent='Tap again to clear';arm=setTimeout(()=>{arm=0;b.textContent='Clear board'},3000);return}
- clearTimeout(arm);arm=0;b.textContent='Clear board';parts=[];pr=[null,null];selP=first=null;power(false);changed()};
+ clearTimeout(arm);arm=0;b.textContent='Clear board';parts=parts.filter(c=>c.lock);selP=first=null;pr=[null,null];ch1=null;saveP();power(false);changed()};
 $('bflip').onclick=()=>flip(!bottom);
 $('bzoom').onclick=()=>$('board').classList.toggle('zoom');
 $('power').onclick=()=>{power(!on);msg='';tone(on?700:300,.1);render()};
 [0,1].forEach(i=>$('t'+i).onclick=()=>{$('meter').hidden=!!i;$('hb').hidden=!i;document.body.classList.toggle('board',!!i);$('t0').classList.toggle('on',!i);$('t1').classList.toggle('on',!!i);if(!i){power(false);selP=null;sheet()}});
-options();render();
+const PRE={R:'R',E:'C',C:'C',LED:'LED',D:'D',Z:'D',NPN:'Q',PNP:'Q',MOS:'Q',REG:'U',SW:'SW',DC:'PS',AC:'PS',W:'W'};
+let uid=0,pOn=false,armed=null,swallow=false,drag=null,dragId=null,renaming=null,phid=[false,false],snap=[0,0];
+const marked=new Set();
+function name(c){c.id=++uid;if(!c.nm){let i=1;while(parts.some(p=>p!=c&&p.nm==PRE[c.k]+i))i++;c.nm=PRE[c.k]+i}}
+parts.forEach(name);
+const XYn=h=>String.fromCharCode(65+h%16)+((h/16|0)+1);
+const saveP=()=>{try{localStorage.setItem('oasisProbes',JSON.stringify({pr,pOn,phid}))}catch(e){}};
+try{const q=JSON.parse(localStorage.getItem('oasisProbes'));if(q){pr=q.pr;pOn=q.pOn;phid=q.phid}}catch(e){}
+function probe(i){const h=pr[i],d=drag&&drag.i==i&&drag.moved?drag:null,x=d?d.x:h==null?(i?341:9):X(h%16),y=d?d.y:h==null?110:Y(h/16|0);
+ return{x,y,gx:x+(x<40?12:x>310?-12:i?13:-13),gy:y<30?y+20:y-20}}
+function place(i,h){pr[i]=h;snap[i]=Date.now();rms=0;beeped='';trace=[];tone(1500,.04);saveP();layers()}
+const pos=e=>{const b=$('board').getBoundingClientRect();return[(e.clientX-b.left)/b.width*350,(e.clientY-b.top)/b.height*230]};
+const hitP=(x,y)=>{if(pOn)for(const i of[1,0]){if(phid[i])continue;const q=probe(i);if(Math.hypot(x-q.gx,y-q.gy)<15)return{i,grip:true};if(Math.hypot(x-q.x,y-q.y)<7)return{i}}};
+$('board').addEventListener('touchstart',e=>{if(hitP(...pos(e.touches[0])))e.preventDefault()},{passive:false});
+$('board').onpointerdown=e=>{swallow=false;const[x,y]=pos(e),q=hitP(x,y);if(q){drag={...q,x,y,sx:x,sy:y};$('board').setPointerCapture(e.pointerId)}};
+$('board').onpointermove=e=>{if(!drag)return;[drag.x,drag.y]=pos(e);if(Math.hypot(drag.x-drag.sx,drag.y-drag.sy)>5)drag.moved=true;render()};
+$('board').onpointerup=e=>{const d=drag;drag=null;if(!d)return;
+ if(d.moved){swallow=true;let col=Math.round((d.x-25)/20);const row=Math.round((d.y-25)/20);if(col>=0&&col<16&&row>=0&&row<10)place(d.i,row*16+(bottom?15-col:col));else{pr[d.i]=null;saveP();layers()}}
+ else if(d.grip){swallow=true;if(armed!=null&&armed!=d.i&&pr[d.i]!=null){place(armed,pr[d.i]);armed=null}else armed=d.i}
+ render();
+ /* touch taps cancelled by preventDefault send no click */
+ setTimeout(()=>swallow=false,350)};
+$('board').onpointercancel=()=>drag=null;
+function rot(c){if(c.lock)return;
+ if(PINS[c.k]){for(let i=1;i<4;i++){const d=((c.dir||0)+i)%4,h=tri(c.h[0],d);if(h){c.h=h;c.dir=d;break}}}
+ else{const[a,b]=c.h,ax=a%16,ay=a/16|0;let dx=b%16-ax,dy=(b/16|0)-ay;for(let i=0;i<3;i++){[dx,dy]=[-dy,dx];const x=ax+dx,y=ay+dy;if(x>=0&&x<16&&y>=0&&y<10){c.h=[a,y*16+x];break}}}
+ c.s={};c.vc=0}
+function flipP(c){if(c.lock)return;c.h.reverse();if(PINS[c.k])c.dir=((c.dir||0)+2)%4;c.s={};c.vc=0}
+function del(list){parts=parts.filter(c=>!list.includes(c)||c.lock);list.forEach(c=>{if(!c.lock){marked.delete(c.id);if(c==selP)selP=null}})}
+function dup(c){for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0],[0,2],[0,-2],[2,0],[-2,0],[0,3]]){const h=c.h.map(q=>{const x=q%16+dx,y=(q/16|0)+dy;return x>=0&&x<16&&y>=0&&y<10?y*16+x:null});
+ if(h.every(q=>q!=null)){const n={...c,h,nm:'',lock:false,s:{},burn:0,heat:0,vc:0,rd:null};name(n);parts.push(n);selP=n;return}}}
+const value=c=>c.k=='W'?XYn(c.h[0])+'-'+XYn(c.h[1]):c.k=='LED'?spec(c).n.replace(' LED',''):label(c);
+const esc=x=>String(x).replace(/[&<>"]/g,m=>'&#'+m.charCodeAt(0)+';');
+function layers(scroll){
+ if(!$('layers').classList.contains('open'))return;
+ const B=(a,t,l)=>`<button data-a="${a}" aria-label="${l||t}">${t}</button>`;
+ let h=`<div class="lr"><b class="nm">Layers (${parts.length})</b>${B('close','✕','Close')}</div>`;
+ if(selP)h+=`<div class="acts">${B('rot','Rotate 90°')}${B('flip','Flip polarity')}${B('dup','Duplicate')}${B('del','Delete')}${B('fwd','Bring Forward')}${B('back','Send Backward')}</div>`;
+ if(marked.size)h+=`<div class="acts">${B('delall','Delete All ('+marked.size+')')}${B('rotall','Rotate All')}</div>`;
+ if(!parts.length)h+='<p>Thama components na, palette eken ekak danna</p>';
+ [...parts].reverse().forEach(c=>h+=`<div class="lr${c==selP?' on':''}" data-id="${c.id}"><span class="grip" data-drag>≡</span><input type="checkbox" data-a="mark" aria-label="Select"${marked.has(c.id)?' checked':''}>${icon(IC[c.k],18)}${renaming==c.id?`<input class="rn" value="${esc(c.nm)}" maxlength="30">`:`<span class="nm"><u data-a="name">${esc(c.nm)}</u> · ${value(c)}${c.hid?'<br><small>hidden but connected</small>':''}</span>`}${B('eye',c.hid?'🙈':'👁','Show or hide')}${B('lock',c.lock?'🔒':'🔓','Lock')}${B('x','🗑','Delete')}</div>`);
+ if(pOn)[0,1].forEach(i=>h+=`<div class="lr" data-p="${i}">${icon('s',18)}<span class="nm">Probe ${i?'BLACK':'RED'} · ${pr[i]==null?'parked':XYn(pr[i])}</span>${B('peye',phid[i]?'🙈':'👁','Show or hide')}${B('park','🗑','Park')}</div>`);
+ $('lbody').innerHTML=h;
+ if(scroll){const e=$('lbody').querySelector('.lr.on');if(e)$('layers').scrollTop=e.offsetTop-60}}
+$('lbody').onclick=e=>{const a=e.target.dataset.a,row=e.target.closest('.lr'),c=row&&parts.find(p=>p.id==row.dataset.id);
+ if(row&&row.dataset.p!=null){const i=+row.dataset.p;if(a=='peye')phid[i]=!phid[i];else if(a=='park')pr[i]=null;else armed=i;saveP();layers();render();return}
+ if(a=='close'){openL(false);return}
+ if(a=='mark'){e.target.checked?marked.add(c.id):marked.delete(c.id);layers();return}
+ if(a=='eye')c.hid=!c.hid;else if(a=='lock')c.lock=!c.lock;else if(a=='x')del([c]);
+ else if(a=='rot')rot(selP);else if(a=='flip')flipP(selP);else if(a=='dup')dup(selP);else if(a=='del')del([selP]);
+ else if(a=='fwd'||a=='back'){const i=parts.indexOf(selP),j=i+(a=='fwd'?1:-1);if(parts[j])[parts[i],parts[j]]=[parts[j],parts[i]]}
+ else if(a=='delall')del(parts.filter(p=>marked.has(p.id)));else if(a=='rotall')parts.filter(p=>marked.has(p.id)).forEach(rot);
+ else if(c){if(a=='name'&&c==selP)renaming=c.id;selP=c;tool='sel';first=null;options()}
+ else return;
+ changed();sheet();const i=$('lbody').querySelector('.rn');if(i)i.focus()};
+$('lbody').onchange=e=>{if(!e.target.classList.contains('rn'))return;const c=parts.find(p=>p.id==renaming);if(c)c.nm=e.target.value.trim()||c.nm;renaming=null;save();layers()};
+$('lbody').addEventListener('focusout',e=>{if(e.target.classList.contains('rn'))setTimeout(()=>{if(renaming!=null){renaming=null;layers()}},100)});
+$('lbody').onpointerdown=e=>{if(e.target.hasAttribute('data-drag')){dragId=e.target.closest('.lr').dataset.id;e.target.setPointerCapture(e.pointerId)}};
+$('lbody').onpointerup=e=>{if(dragId==null)return;const t=document.elementFromPoint(e.clientX,e.clientY),row=t&&t.closest('.lr[data-id]'),from=parts.findIndex(p=>p.id==dragId),to=row?parts.findIndex(p=>p.id==row.dataset.id):-1;dragId=null;
+ if(to>=0&&to!=from){parts.splice(to,0,...parts.splice(from,1));changed()}};
+function openL(x){$('layers').classList.toggle('open',x);document.body.classList.toggle('lay',x);if(x)$('layers').append($('sheet'));else document.body.append($('sheet'));layers(true);if(x)$('strip').scrollIntoView({behavior:'smooth'})}
+$('blay').onclick=()=>openL(!$('layers').classList.contains('open'));
+const pbtn=()=>$('bprobe').classList.toggle('on',pOn);
+$('bprobe').onclick=()=>{pOn=!pOn;armed=null;pbtn();saveP();layers();render()};
+$('bmode').onclick=e=>{ohm=!ohm;warned='';e.target.textContent=ohm?'Meter: Ω / Continuity':'Meter: Auto'};
+$('bswap').onclick=()=>{pr.reverse();rms=0;beeped='';trace=[];saveP();layers();render()};
+$('bscope').onclick=()=>{ch1=ch1==null?pr[0]:null;trace=[];if(pr[0]==null)msg='Place the red probe first';$('bscope').classList.toggle('on',ch1!=null)};
+[0,1].forEach(i=>$('t'+i).addEventListener('click',()=>{if(!i)openL(false)}));
+pbtn();options();render();
 setInterval(()=>{if($('hb').hidden)return;step();strip();live();render()},50);
 })();
 </script>
