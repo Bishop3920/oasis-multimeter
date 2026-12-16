@@ -52,11 +52,31 @@ input,select,.btn{width:100%;min-height:50px;font-size:17px;border-radius:10px;b
 @keyframes shake{25%{transform:translate(-7px,3px)}75%{transform:translate(7px,-3px)}}
 footer{text-align:center;color:#8796a0;font-size:12px;margin-top:20px}
 :focus-visible{outline:3px solid #6cf}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button,.hb button{min-height:50px;border-radius:10px;border:2px solid #44525c;background:#1c252c;color:#fff;font-weight:700;font-size:15px;padding:4px 10px;cursor:pointer}
+.tabs button{flex:1;font-size:18px}.tabs .on,.hb .on{background:#f2b705;color:#111}
+#strip{background:#c3d6b4;color:#18251a;border:4px solid #15191b;border-radius:8px;padding:8px;font:700 17px 'Share Tech Mono',monospace;min-height:52px}
+#pal,.acts{display:flex;gap:6px;overflow-x:auto;padding:8px 0}#pal button,.acts button{flex:0 0 auto}
+#wrap{overflow:auto;perspective:900px}#board{display:block;width:100%;touch-action:manipulation}#board.zoom{width:200%}
+#board.flip{animation:flip .5s}@keyframes flip{from{transform:rotateY(180deg)}}
+.hb #power{width:100%;min-height:64px;font-size:22px;background:#a22}.hb #power.on{background:#2a8a45;color:#fff}
+body.board main{max-width:680px}body.board #guy{left:auto;right:4px;bottom:4px;width:80px;height:100px}
+body{background:linear-gradient(#ffffff08 1px,#0000 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff08 1px,#0000 1px) 0 0/24px 24px,radial-gradient(at top,#1d3140,#080d11 75%) fixed}
+.panel,#opts,#sheet{border:1px solid #6fd3ff30;box-shadow:0 8px 24px #0008}
+button,select,input{transition:.2s}button:active{transform:scale(.95)}.on{box-shadow:0 0 14px #f2b705aa}
+#opts{background:#16222bdd;border-radius:14px;padding:8px}#opts:empty{display:none}
+#pal button{width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;border-radius:14px;box-shadow:0 4px 10px #0007}
+#wrap{border-radius:14px;box-shadow:0 10px 26px #000a;transition:box-shadow .5s}#wrap.live{box-shadow:0 0 28px #4cffa099}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:auto;max-height:55vh;overflow:auto;background:#14202af5;border-radius:20px 20px 0 0;padding:14px 90px calc(14px + env(safe-area-inset-bottom)) 14px;transform:translateY(110%);transition:transform .35s;z-index:4}
+#sheet.open{transform:none}.bar{height:12px;border-radius:8px;background:#333;overflow:hidden}.bar i{display:block;height:100%;transition:width .2s}
+#bubble{position:fixed;right:8px;bottom:112px;max-width:200px;background:#fff;color:#111;border-radius:14px 14px 2px 14px;padding:8px 12px;font-weight:700;z-index:6;opacity:0;transition:.3s;pointer-events:none}#bubble.show{opacity:1;transform:translateY(-6px)}
 </style>
 </head>
 <body>
 <main>
 <h1>Oasis Digital Multimeter Lab</h1>
+<nav class="tabs"><button class="on" id="t0">Multimeter</button><button id="t1">Hole Board</button></nav>
+<div id="meter">
 <div class="holster"><div class="face">
  <div id="lcd"><div class="ind"><span>AUTO</span><span id="ol"></span><span id="sym"></span><span class="batt"></span></div><div id="digits"></div><div id="unit"></div></div>
  <div id="dial"><div id="knob" role="button" tabindex="0" aria-label="Rotate dial"></div></div>
@@ -70,8 +90,18 @@ footer{text-align:center;color:#8796a0;font-size:12px;margin-top:20px}
  </svg>
 </div></div>
 <div class="panel" id="panel"></div>
+</div>
+<section class="hb" id="hb" hidden>
+<div id="strip" aria-live="polite">POWER OFF</div>
+<div id="pal"></div>
+<div class="row" id="opts"></div>
+<div class="acts"><button id="bflip">Flip board</button><button id="bzoom">Zoom</button><button id="brot">Rotate</button><button id="bdel">Delete</button><button id="bvolt">Show Voltages</button><button id="bclear">Clear board</button></div>
+<div id="wrap"><svg id="board" viewBox="0 0 350 230" shape-rendering="geometricPrecision"></svg></div>
+<button id="power">POWER OFF</button>
+</section>
 <footer>Oasis Digital Multimeter Lab · Oasis Investments (Pvt) Ltd</footer>
 </main>
+<div id="sheet"></div><div id="bubble" role="status"></div>
 <canvas id="guy" class="idle" width="32" height="40" aria-hidden="true"></canvas>
 
 <script>
@@ -112,7 +142,7 @@ function draw(){
   for(let k=0;k<4;k++)R(6+k*6,(20-tick*2-k*5)%20+1,3,3,'#8889')}
  if(state=='happy'||state=='dance')for(let k=0;k<5;k++){const x=[2,27,5,29,16][k],y=[6,4,18,17,2][k];if((tick+k)%3){const c=f?'#fff':'#ffd21f';R(x,y-1,1,3,c);R(x-1,y,3,1,c)}}
 }
-setInterval(draw,110);
+setInterval(()=>{draw();R(0,33,32,3,'#b9773a');R(0,33,32,1,'#e0a05a');R(2,36,3,4,'#6d4520');R(27,36,3,4,'#6d4520');R(5,31,6,2,'#2a8a45');R(22,31,5,2,'#f2b705')},110);
 
 /* ---------- pixel icons ---------- */
 const PIX={r:['.......','..###..','###o###','..###..','.......'],c:['..#.#..','..#.#..','###.###','..#.#..','..#.#..'],d:['..#..#.','..##.#.','#######','..##.#.','..#..#.'],b:['.#####.','##...##','#.....#','###.###','#######']};
@@ -352,6 +382,243 @@ knob.onkeydown=e=>{if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefau
 const edit=e=>{if(e.target.id)MODES[mode][1].calc(e.target.id)};
 $('panel').addEventListener('input',edit);
 setMode(1,true);
+</script>
+<script>
+/* ========== Phase 2: hole board ========== */
+(()=>{
+const KEY='oasisBoard',NAMES={sel:'Select',R:'Resistor',E:'Electrolytic',C:'Ceramic/Film',LED:'LED',D:'1N4007',Z:'Zener',REG:'Regulator',NPN:'NPN',PNP:'PNP',MOS:'MOSFET',DC:'Battery',AC:'AC supply',SW:'Switch',W:'Wire',PR:'🔴 Probe',PB:'⚫ Probe'};
+const PINS={REG:'IGO',NPN:'EBC',PNP:'EBC',MOS:'GDS'},DIR=[[1,0],[0,1],[-1,0],[0,-1]],LC={red:'#ff3030',green:'#30e050',blue:'#3080ff',white:'#f4f8ff'};
+let parts=[],tool='sel',first=null,selP=null,bottom=false,on=false,smd=false,pr=[null,null],t=0,sol=null,msg='',short=null,cheered=false,rms=0,beeped='';
+const opt={R:1000,E:100,C:.1,rating:25,DC:9,AC:12,w:.25,W:'red',m:{},g:{}};
+const T=(n,h,Vm,Im,P)=>({n,h,Vm,Im,P}),M=(n,Vm,Im,r,th,P)=>({n,Vm,Im,r,th,P}),Dd=(n,vf,Im,Vm,r)=>({n,vf,Im,Vm,r}),Lm=(n,col,vf)=>({n,col,vf});
+const LIB={NPN:[T('BC547',200,45,.1,.5),T('2N2222',150,40,.8,.5),T('TIP41C',50,100,6,2),T('BD139',100,80,1.5,1.25)],PNP:[T('BC557',200,45,.1,.5)],
+MOS:[M('IRFZ44N',55,49,.0175,3,2),M('IRF540N',100,33,.044,3,2),M('2N7000',60,.2,5,2.1,.4)],
+D:[Dd('1N4007',.7,1,1000,.05),Dd('1N4148',.7,.1,100,1),Dd('1N5819',.3,1,40,.05)],Z:[{n:'Zener 5.1V',z:5.1,P:1},{n:'Zener 12V',z:12,P:1}],
+LED:[Lm('Red LED','red',2),Lm('Green LED','green',2.2),Lm('Blue LED','blue',3.2),Lm('White LED','white',3.2)],
+E:[{n:'Electrolytic',esr:.5,leak:2e6}],C:[{n:'Ceramic',esr:.05,leak:1e9},{n:'Film',esr:.1,leak:1e10}],
+REG:[{n:'7805',out:5,drop:2,Vm:35,Im:1,P:2},{n:'7812',out:12,drop:2,Vm:35,Im:1,P:2},{n:'LM317',out:1.25,drop:2,Vm:40,Im:1.5,P:2}]};
+const GK={NPN:['h','hFE'],PNP:['h','hFE'],MOS:['r','Rds(on) Ω'],D:['vf','Vf (V)'],Z:['z','Zener V'],LED:['vf','Vf (V)'],E:['esr','ESR Ω'],C:['esr','ESR Ω'],REG:['out','Output V']};
+const spec=c=>{const L=LIB[c.k];if(!L)return{};return L.find(x=>x.n==c.m)||(c.m=='Generic'?{...L[0],n:'Generic',[GK[c.k][0]]:c.g??L[0][GK[c.k][0]]}:L.find(x=>x.z==c.v||x.col==c.v)||L[0])};
+const par=a=>{const u=[...Array(160).keys()],f=x=>u[x]==x?x:u[x]=f(u[x]);a.forEach(c=>{if(c.k=='W'||(c.k=='SW'&&c.on))u[f(c.h[0])]=f(c.h[1])});return f};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(parts.map(({k,h,v,rt,smd,on,dir,m,g,w,col,burn})=>({k,h,v,rt,smd,on,dir,m,g,w,col,burn}))))}catch(e){}};
+try{const a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))parts=a.filter(c=>NAMES[c.k]&&c.h.every(h=>h>=0&&h<160)).map(c=>({w:.25,...c,s:{}}))}catch(e){}
+
+/* ---- solver: nodal analysis with piecewise-linear semiconductors ---- */
+function solve(time,dt,chk){
+ const f=par(parts),id={};let n=0;
+ const list=parts.filter(c=>c.k!='W'&&c.k!='SW'&&!c.burn&&!(chk&&c.k=='LED'));
+ const node=h=>{const x=f(h);return id[x]??=n++};
+ list.forEach(c=>{c.n=c.h.map(node);if(chk)c.s2={...c.s}});
+ let v=[];
+ for(let it=0;it<40;it++){
+  const G=Array.from({length:n},(_,i)=>{const row=new Float64Array(n+1);row[i]=1e-9;return row}),test=[];
+  const g=(a,b,x,i=0)=>{G[a][a]+=x;G[b][b]+=x;G[a][b]-=x;G[b][a]-=x;G[a][n]+=i;G[b][n]-=i};
+  for(const c of list){
+   const[a,b,d]=c.n,st=chk?c.s2:c.s,S=spec(c);
+   const diode=(key,a,k,vf,ron,vz)=>{const q=st[key]||0;q==1?g(a,k,1/ron,vf/ron):q==-1?g(a,k,1/ron,-vz/ron):g(a,k,1e-9);test.push(v=>{const x=v[a]-v[k],w=q==1?(x<vf?0:1):q==-1?(x>-vz?0:-1):x>vf?1:vz&&x<-vz?-1:0;return w!=q&&(()=>st[key]=w)})};
+   const mode=fn=>test.push(v=>{const o=st.c||0,w=fn(v,o);return w!=o&&(()=>st.c=w)});
+   if(c.k=='R')g(a,b,1/Math.max(c.v,.1));
+   else if(c.k=='E'||c.k=='C'){const x=1/(dt/(c.v*1e-6)+S.esr);g(a,b,x,x*(c.vc||0));g(a,b,1/S.leak)}
+   else if(c.k=='DC'||c.k=='AC'){const V=c.k=='DC'?c.v:c.v*Math.SQRT2*(chk?1:Math.sin(2*Math.PI*1.5*time));g(a,b,2,V*2)}
+   else if(c.k=='LED')diode('d',a,b,S.vf,15);
+   else if(c.k=='D')diode('d',a,b,S.vf,S.r);
+   else if(c.k=='Z')diode('d',a,b,.7,5,S.z);
+   else if(c.k=='NPN'||c.k=='PNP'){const N=c.k=='NPN',[u,w]=N?[b,a]:[a,b],[hi,lo]=N?[d,a]:[a,d];diode('b',u,w,.65,100);
+    if(st.c==1){const gm=S.h/100;G[hi][u]+=gm;G[hi][w]-=gm;G[lo][u]-=gm;G[lo][w]+=gm;G[hi][n]+=gm*.65;G[lo][n]-=gm*.65}else st.c==2?g(hi,lo,1,.1):g(hi,lo,1e-9);
+    mode((v,o)=>{const ib=st.b==1?(v[u]-v[w]-.65)/100:0,x=v[hi]-v[lo];if(ib<=1e-6)return 0;if(!o)return x>.01?1:0;if(o==1)return x<.2?2:1;return x<.1?0:x-.1>S.h*ib?1:2})}
+   else if(c.k=='MOS'){diode('d',d,b,.7,.05);g(b,d,st.c?1/Math.max(S.r,.001):1e-9);mode(v=>v[a]-v[d]>S.th?1:0)}
+   else if(c.k=='REG'){const[i,q,o]=S.n=='LM317'?[d,a,b]:[a,b,d],V=S.out;
+    if(st.c==1){G[i][q]+=10;G[i][o]-=10;G[i][n]-=10*V;G[o][q]-=10;G[o][o]+=10;G[o][n]+=10*V}else st.c==2?g(i,o,10,10*S.drop):g(i,o,1e-9);
+    mode((v,m)=>{const set=v[q]+V,head=v[i]-v[o];if(!m)return head>S.drop&&v[o]<set?1:0;if(m==1)return set-v[o]<-1e-6?0:head<S.drop?2:1;return head-S.drop<-1e-6?0:v[o]>set?1:2})}
+  }
+  for(let i=0;i<n;i++){let m=i;for(let j=i+1;j<n;j++)if(Math.abs(G[j][i])>Math.abs(G[m][i]))m=j;[G[i],G[m]]=[G[m],G[i]];
+   for(let j=0;j<n;j++)if(j!=i&&G[j][i]){const k=G[j][i]/G[i][i];for(let q=i;q<=n;q++)G[j][q]-=k*G[i][q]}}
+  v=G.map((row,i)=>row[n]/row[i]);
+  let ch=test.map(x=>x(v)).filter(Boolean);if(!ch.length)break;
+  if(it>12)ch=ch.slice(0,1);ch.forEach(x=>x())
+ }
+ return{v,f,at:h=>{const i=id[f(h)];return i==null?null:v[i]}}}
+
+let bt=0;
+function say(x){const b=$('bubble');b.textContent=x;b.classList.add('show');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('show'),3000)}
+function burn(c,why){c.burn=Date.now();c.heat=1;msg=why;react('bad');say(c.k=='E'||c.k=='C'?'Cap eka pupurai! 💥':c.k=='LED'?'Aiyo, LED eka pichchuna! 🔥':c.k=='R'?'Resistor eka rath wela giya!':spec(c).n+' eka iwarai!');save()}
+function step(){
+ if(!on)return;t+=.05;sol=solve(t,.05);
+ const v=sol.v,inj=Array(160).fill(0),flow=(a,b,i)=>{inj[a]-=i;inj[b]+=i};
+ for(const c of parts){
+  if(c.k=='W'||c.k=='SW')continue;
+  if(c.burn||!c.n){c.rd=null;c.glow=0;continue}
+  const S=spec(c),[a,b,d]=c.n.map(i=>v[i]),h=c.h,s=c.s;let V=a-b,I=0,P,q=0,kill,rev;
+  const di=(x,vf,ron,vz)=>s.d==1?(x-vf)/ron:s.d==-1?(x+vz)/ron:0;
+  if(c.k=='R'){I=V/c.v;q=V*I/c.w;flow(h[0],h[1],I)}
+  else if(c.k=='E'||c.k=='C'){const C=c.v*1e-6;I=(V-(c.vc||0))/(.05/C+S.esr);c.vc=(c.vc||0)+I*.05/C;P=I*I*S.esr;flow(h[0],h[1],I);c.fill=Math.min(1,Math.abs(c.vc)/c.rt);kill=Math.abs(V)>c.rt;rev=c.k=='E'&&V<-1}
+  else if(c.k=='LED'){I=di(V,S.vf,15);q=I/.03;c.glow=Math.min(1,I/.02);flow(h[0],h[1],I);if(I>.001&&!cheered&&!msg){cheered=true;react('ok');say('LED eka paththu una! 💡')}}
+  else if(c.k=='D'){I=di(V,S.vf,S.r);q=Math.abs(I)/S.Im;kill=-V>S.Vm;flow(h[0],h[1],I)}
+  else if(c.k=='Z'){I=di(V,.7,5,S.z);q=Math.abs(V*I)/S.P;flow(h[0],h[1],I)}
+  else if(c.k=='DC'||c.k=='AC'){I=((c.k=='DC'?c.v:c.v*Math.SQRT2*Math.sin(2*Math.PI*1.5*t))-V)*2;P=Math.abs(V*I);flow(h[1],h[0],I)}
+  else if(c.k=='NPN'||c.k=='PNP'){const N=c.k=='NPN',u=N?b:a,w=N?a:b,ib=s.b==1?(u-w-.65)/100:0;V=N?d-a:a-d;I=s.c==1?S.h*(u-w-.65)/100:s.c==2?V-.1:0;P=Math.abs(V*I)+.65*ib;q=Math.max(Math.abs(I)/S.Im,P/S.P,ib/.05);kill=V>S.Vm;
+   N?(flow(h[2],h[0],I),flow(h[1],h[0],ib)):(flow(h[0],h[2],I),flow(h[0],h[1],ib))}
+  else if(c.k=='MOS'){V=b-d;I=(s.c?V/Math.max(S.r,.001):0)-di(-V,.7,.05);P=Math.abs(V*I);q=Math.max(Math.abs(I)/S.Im,P/S.P);kill=Math.abs(V)>S.Vm||Math.abs(a-d)>20;flow(h[1],h[2],I)}
+  else if(c.k=='REG'){const L=S.n=='LM317',[i,g,o]=L?[d,a,b]:[a,b,d];V=i-o;I=s.c==1?10*(g+S.out-o):s.c==2?10*(V-S.drop):0;P=Math.abs(V*I);q=Math.max(I/S.Im,P/S.P);kill=i-g>S.Vm||i-g<-1;flow(h[L?2:0],h[L?1:2],I);c.out=o-(L?0:g)}
+  P??=Math.abs(V*I);c.rd={V,I,P};c.q=q;
+  c.heat=rev?(c.heat||0)+.017:q>1?(c.heat||0)+.05*Math.min(q,6)*(c.k=='LED'?1.5:.5):Math.max(0,(c.heat||0)-.02);
+  if(kill||c.heat>=1)burn(c,spec(c).n||NAMES[c.k]+(rev?' popped: reversed':kill?': over voltage':': overheated'))}
+ for(const w of parts)if(w.k=='W'||w.k=='SW'){w.i=0;if(w.k=='SW'&&!w.on)continue;
+  const seen=new Set([w.h[0]]);for(const x of seen)parts.forEach(o=>{if(o!=w&&(o.k=='W'||(o.k=='SW'&&o.on))){if(o.h[0]==x)seen.add(o.h[1]);if(o.h[1]==x)seen.add(o.h[0])}});
+  if(!seen.has(w.h[1]))seen.forEach(x=>w.i+=inj[x]);
+  if(Math.abs(w.i)>1e-5)w.ph=(w.ph||0)+Math.sign(w.i)*.05*(8+Math.min(50,Math.abs(w.i)*1000))}
+ const k=solve(t,Infinity,true);
+ for(const c of parts)if((c.k=='DC'||c.k=='AC')&&!c.burn&&c.n){
+  const V=c.k=='DC'?c.v:c.v*Math.SQRT2;
+  if((V-(k.v[c.n[0]]-k.v[c.n[1]]))*2>3){short={t:Date.now(),f:k.f,n:c.h.map(k.f),h:c.h[0]};power(false);msg='SHORT!';react('bad');say('Short ekak! ⚡');for(let i=0;i<8;i++)tone(100+i*90,.08,'sawtooth',.1,i*.05);break}}}
+function power(x){
+ on=x;sol=null;rms=0;cheered=false;if(x){msg='';short=null}
+ parts.forEach(c=>{c.glow=0;c.rd=null;c.s={};c.vc=0;c.fill=0;if(!c.burn)c.heat=0});
+ $('wrap').classList.toggle('live',x);$('power').textContent=x?'POWER ON':'POWER OFF';$('power').className=x?'on':''}
+function strip(){
+ let p='';const[a,b]=pr;
+ if(a!=null&&b!=null){
+  if(on&&sol){const x=sol.at(a),y=sol.at(b),f=par(parts);
+   if(f(a)==f(b))p='0 V';else if(x==null||y==null)p='-- (open hole)';
+   else{const d=x-y;rms+=(d*d-rms)*.04;p=parts.some(c=>c.k=='AC')?`${Math.sqrt(rms).toFixed(2)} V (AC)`:`${d.toFixed(2)} V DC`}}
+  else{const f=par(parts),c=f(a)==f(b);p=c?'BEEP ●))) connected':'OPEN';const key=a+','+b+c;if(c&&key!=beeped)tone(2000,.4);beeped=key}
+  p=' | Probes: '+p}
+ $('strip').textContent=(msg||(on?'POWER ON':'POWER OFF'))+p}
+
+/* ---- drawing ---- */
+const X=c=>25+(bottom?15-c:c)*20,Y=r=>25+r*20,XY=h=>[X(h%16),Y(h/16|0)];
+const rc=(x,y,w,h,f,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${e}/>`;
+const tx=(x,y,s,f='#fff',z=7)=>`<text x="${x}" y="${y}" font-size="${z}" font-family="monospace" font-weight="bold" text-anchor="middle" fill="${f}" stroke="#000" stroke-width="1.5" paint-order="stroke">${s}</text>`;
+const circ=(x,y,r,f,o=1,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" opacity="${o}" ${e}/>`;
+const ln=(a,b,c,w)=>`<path d="M${a}L${b}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const bands=v=>{let e=Math.floor(Math.log10(v))-1,m=Math.round(v/10**e);if(m>99){m/=10;e++}return[m/10|0,m%10,e].map(d=>['#111','#7a4319','#d32b2b','#f57c00','#ffe135','#278a3d','#1f5fd0','#7b3fb5','#888','#fff'][d]||'#c9a227')};
+const label=c=>c.k=='R'?F(c.v,'Ω'):c.k=='E'||c.k=='C'?F(c.v*1e-6,'F')+' '+c.rt+'V':c.k=='DC'?c.v+'V':c.k=='AC'?c.v+'V~':c.k=='SW'?(c.on?'ON':'OFF'):spec(c).n;
+let volts=false;
+const path=(d,col,w,e='')=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${e}/>`;
+function part(c){
+ const pts=c.h.map(XY),hidden=c.k!='W'&&(!!c.smd!=bottom),sel=c==selP;
+ let s='';
+ if(c.k=='W'){const[a,z]=pts,d=`M${a}Q${(a[0]+z[0])/2+(z[1]-a[1])*.18},${(a[1]+z[1])/2-(z[0]-a[0])*.18} ${z}`,hot=short&&Date.now()-short.t<2000&&short.n.includes(short.f(c.h[0])),col=hot?'#ff2200':bottom?'#c9d1d6':{red:'#d92f2f',black:'#1a1a1a',yellow:'#f3c316'}[c.col]||'#d92f2f';
+  s=(sel?path(d,'#fff',8):path(d,'#0006',6,'transform="translate(1 2)"'))+path(d,col,hot?6:4)+path(d,'#fff5',1);
+  if(on&&Math.abs(c.i)>1e-5)s+=path(d,'#7ff',3,`stroke-dasharray="0.1 11" stroke-dashoffset="${-c.ph}"`);
+  return s}
+ const[a,z]=[pts[0],pts.at(-1)],mx=(a[0]+z[0])/2,my=(a[1]+z[1])/2,ang=Math.atan2(z[1]-a[1],z[0]-a[0])*180/Math.PI,S=spec(c);
+ pts.forEach(q=>s+=ln(q,[mx,my],'url(#sv)',2));
+ const col=c.burn?'#161616':null;let b='';
+ if(c.smd&&c.k!='LED')b=rc(-8,-5,16,10,col||(c.k=='R'?'#151515':c.k=='C'||c.k=='E'?'#b98a55':'#222'))+rc(-10,-5,3,10,'#ddd')+rc(7,-5,3,10,'#ddd');
+ else if(c.k=='R'){const W=c.w>=5?13:c.w>=1?9:c.w>.25?7:5;b=rc(-13,-W,26,W*2,col||(c.w>=5?'#e8e4d8':'#d9b98a'),`rx="${W*.7}"`)+(col?'':bands(c.v).map((k,i)=>rc(-9+i*5,-W,3,W*2,k)).join('')+rc(7,-W,2,W*2,'#c9a227')+rc(-13,-W,26,W*2,'#210',`rx="${W*.7}" opacity="${Math.min(.8,c.heat||0)}"`))}
+ else if(c.k=='E')b=circ(1,2,12,'#000',.4)+circ(0,0,12,col||'#1d3f8f')+path('M6 -9Q13 0 6 9','#cdd6ee',4)+circ(0,0,8,col||'url(#sv)')+path('M-5 0H5M0 -5V5','#667',1)+(c.fill>.02?circ(0,0,4*c.fill,'#4fd8ff',.8):'');
+ else if(c.k=='C')b=S.n=='Film'?rc(-11,-8,22,16,col||'#b8342c','rx="3"'):circ(0,0,9,col||'#f08c1a')+circ(-3,-3,3,'#fff',.3);
+ else if(c.k=='LED'){const g=c.glow||0;b=(g>.02?circ(0,0,18+g*22,`url(#g${c.v})`,g):'')+(c.burn&&Date.now()-c.burn<400?circ(0,0,22,'#fff'):'')+circ(0,0,9,col||LC[c.v],c.burn?1:.6+g*.4,'stroke="#fff6"')+circ(-3,-3,3,'#fff',c.burn?0:.8)}
+ else if(c.k=='D'||c.k=='Z')b=rc(-11,-5,22,10,col||(c.k=='Z'||S.n=='1N4148'?'#d2502a':'#222'),'rx="3"')+rc(5,-5,3,10,c.k=='D'&&S.n!='1N4148'?'#ddd':'#111');
+ else if(['MOS','REG'].includes(c.k)||/TIP|BD/.test(S.n))b=rc(-18,-21,36,11,'url(#sv)')+circ(0,-16,3,'#0a1a10')+rc(-22,-10,44,16,col||'#1b1b1f','rx="2"');
+ else if(PINS[c.k])b=path('M-21 5Q-21 -17 0 -17T21 5Z',col||'#222',1,`style="fill:${col||'#1b1b1f'}"`)+rc(-21,2,42,3,'#555');
+ else if(c.k=='DC')b=rc(-14,-10,28,20,'#222','rx="3"')+rc(-14,-10,10,20,'#f2b705');
+ else if(c.k=='AC')b=circ(0,0,12,'#eee')+path('M-8 0q4 -10 8 0t8 0','#06c',2,`stroke-dasharray="4 2" stroke-dashoffset="${on?-t*20:0}"`);
+ else if(c.k=='SW')b=rc(-12,-4,24,8,'#555','rx="3"')+ln([-7,0],c.on?[7,0]:[5,-11],'#f2b705',3);
+ if(c.burn)b+=path('M-7 -6L0 0L-3 3L7 8','#888',1);
+ s+=`<g transform="translate(${mx},${my}) rotate(${ang})">${sel?rc(-25,-22,50,36,'none','stroke="#fff" stroke-dasharray="3"'):''}${c.heat>.25&&!c.burn?circ(0,0,17,'#f50',c.heat*.6):''}${b}</g>`;
+ s+=tx(mx,my-11,label(c));
+ const pin=c.k=='REG'?[...(S.n=='LM317'?'AOI':'IGO')]:PINS[c.k]?[...PINS[c.k]]:c.k=='LED'||c.k=='D'||c.k=='Z'?['A','K']:c.k=='E'||c.k=='DC'?['+','−']:c.k=='AC'?['~','~']:[];
+ pin.forEach((l,i)=>s+=tx(pts[i][0],pts[i][1]+10,l,'#ffe135',9));
+ if((c.burn&&Date.now()-c.burn<4000)||(c.heat>.6&&!c.burn))for(let i=0;i<4;i++){const q=(Date.now()/700+i/4)%1;s+=circ(mx+Math.sin(q*9+i)*5,my-q*35,3+q*6,'#bbb',.7*(1-q))}
+ return`<g opacity="${hidden?.3:1}">${s}</g>`}
+const grad=(id,a,b,o=1)=>`<radialGradient id="${id}" cx=".4" cy=".35"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}" stop-opacity="${o}"/></radialGradient>`;
+function base(){
+ let s='<defs>'+grad('cu','#ffe0a8','#a8621f')+grad('sv','#fff','#8b959c')+Object.entries(LC).map(([k,v])=>grad('g'+k,v,v,0)).join('')+'</defs>'+rc(0,0,350,230,bottom?'#0b4f2d':'#11703d','rx="10"')+path('M0 0L150 0L60 230L0 230Z','none',0,'style="fill:#fff;opacity:.05"')+rc(17,17,316,196,'none','rx="5" stroke="#fff6"');
+ for(let c=0;c<16;c++)s+=tx(X(c),11,String.fromCharCode(65+c))+tx(X(c),226,String.fromCharCode(65+c));
+ for(let r=0;r<10;r++)s+=tx(9,Y(r)+3,r+1)+tx(341,Y(r)+3,r+1);
+ for(let h=0;h<160;h++){const[x,y]=XY(h);s+=circ(x,y,5,'url(#cu)')+circ(x,y,2,'#0a1a10')}
+ return s+tx(175,218,bottom?'BOTTOM (mirrored)':'TOP · OASIS LAB','#fff',6)}
+let bg=base();
+function render(){
+ let s=bg;
+ if(volts&&sol){const u=[...new Set(parts.flatMap(c=>c.h))].map(h=>[h,sol.at(h)]).filter(x=>x[1]!=null),lo=Math.min(...u.map(x=>x[1])),hi=Math.max(...u.map(x=>x[1]));u.forEach(([h,x])=>s+=circ(...XY(h),10,`hsl(${220+140*(x-lo)/(hi-lo||1)},100%,55%)`,.75))}
+ [...parts].sort((a,b)=>(!!b.smd!=bottom)-(!!a.smd!=bottom)).forEach(c=>s+=part(c));
+ if(bottom)parts.forEach(c=>{if(!c.smd||c.k=='W')c.h.forEach(h=>s+=circ(...XY(h),5,'url(#sv)'))});
+ if(first!=null)s+=circ(...XY(first),8,'none',1,'stroke="#fff" stroke-width="2"');
+ pr.forEach((h,i)=>{if(h!=null){const[x,y]=XY(h),c=i?'#111':'#e22';s+=ln([x,y],[x+(i?-9:9),y-22],c,4)+circ(x,y,3,c,1,'stroke="#fff"')}});
+ if(short&&Date.now()-short.t<1500){const[x,y]=XY(short.h);for(let i=0;i<10;i++){const q=Math.random()*7,d=8+Math.random()*25;s+=ln([x,y],[x+Math.cos(q)*d,y+Math.sin(q)*d],'#ffe600',2)}}
+ $('board').innerHTML=s}
+/* ---- UI ---- */
+const E=[];for(let d=1;d<=1e5;d*=10)E12.forEach(e=>E.push(+(e*d).toPrecision(2)));E.push(1e6);
+Object.assign(PIX,{t:['.#####.','#######','#######','.#.#.#.','.#.#.#.'],w:['##.....','..#....','...#...','....#..','.....##'],s:['.....#.','....#..','...#...','..#....','##...##'],u:['.#.#.#.','#######','##o####','#######','.#.#.#.']});
+const IC={sel:'s',R:'r',E:'c',C:'c',LED:'d',D:'d',Z:'d',REG:'u',NPN:'t',PNP:'t',MOS:'t',DC:'b',AC:'b',SW:'s',W:'w',PR:'s',PB:'s'};
+let find='';
+const list=()=>[...LIB[tool].map(x=>x.n),'Generic'].filter(n=>n.toLowerCase().includes(find.toLowerCase())).map(n=>`<option${n==opt.m[tool]?' selected':''}>${n}</option>`).join('');
+function options(){
+ const k=tool,S=(key,l,a,f=x=>x)=>`<label>${l}<select data-o="${key}">${a.map(x=>`<option value="${x}"${x==opt[key]?' selected':''}>${f(x)}</option>`).join('')}</select></label>`,I=(o,l,v='')=>`<label>${l}<input data-o="${o}" value="${v}"></label>`;
+ let h='';
+ if(LIB[k]){opt.m[k]??=LIB[k][0].n;h=I('q','Search part',find)+`<label>Part<select data-o="m" id="plist">${list()}</select></label>`;if(opt.m[k]=='Generic')h+=I('g',GK[k][1],opt.g[k]??LIB[k][0][GK[k][0]])}
+ if(k=='R')h=S('R','Value',E.includes(opt.R)?E:[opt.R,...E],x=>F(x,'Ω'))+I('custom','Custom (330, 4k7)')+S('w','Wattage',[.25,.5,1,5],x=>x+' W');
+ if(k=='E'||k=='C')h+=I(k,'µF',opt[k])+S('rating','Rated V',[6.3,10,16,25,50,100]);
+ if(k=='DC')h=S('DC','Volts',[3,5,9,12,24]);
+ if(k=='AC')h=S('AC','Volts AC',[6,12,24]);
+ if(k=='W')h=S('W','Insulation',['red','black','yellow']);
+ if(['R','E','C','LED','D','Z','NPN','PNP','MOS','W','REG'].includes(k))h+=`<button data-smd>${k=='W'?(smd?'Solder bridge':'Jumper wire'):smd?'SMD (bottom)':'Through-Hole (top)'}</button>`;
+ $('opts').innerHTML=h;
+ [...$('pal').children].forEach(b=>b.classList.toggle('on',b.dataset.k==tool))}
+$('pal').innerHTML=Object.entries(NAMES).map(([k,n])=>`<button data-k="${k}">${icon(IC[k])}${n}</button>`).join('');
+$('pal').onclick=e=>{const b=e.target.closest?e.target.closest('button'):e.target;if(b&&b.dataset.k){tool=b.dataset.k;first=selP=null;find='';options();sheet()}};
+$('opts').oninput=e=>{const k=e.target.dataset.o,v=e.target.value;
+ if(k=='q'){find=v;$('plist').innerHTML=list();const o=$('plist').value;if(o)opt.m[tool]=o}
+ else if(k=='m'){opt.m[tool]=v;options()}
+ else if(k=='g'){if(+v>0)opt.g[tool]=+v}
+ else if(k=='custom'){const n=num(v);if(n>0)opt.R=n}
+ else if(k=='W')opt.W=v;else if(+v>0)opt[k]=+v};
+function specs(c,S){return c.k=='NPN'||c.k=='PNP'?`${c.k} · hFE ${S.h} · Vce max ${S.Vm} V · Ic max ${F(S.Im,'A')} · ${S.P} W free air`:c.k=='MOS'?`N-channel · Vds max ${S.Vm} V · Rds(on) ${F(S.r,'Ω')} · Vgs(th) ${S.th} V`:c.k=='D'?`Diode · Vf ${S.vf} V · ${F(S.Im,'A')} · ${S.Vm} V`:c.k=='Z'?`Zener ${S.z} V · ${S.P} W`:c.k=='LED'?`Vf ${S.vf} V · 20 mA continuous · burns over 30 mA`:c.k=='REG'?`Regulator · ${c.m=='LM317'?'Vref 1.25':'Output '+S.out} V · ${S.Im} A · dropout ${S.drop} V`:c.k=='R'?`${F(c.v,'Ω')} · ${c.w} W`:c.k=='E'||c.k=='C'?`${F(c.v*1e-6,'F')} · ${c.rt} V · ESR ${S.esr} Ω`:NAMES[c.k]}
+function pinout(c){const l=c.k=='REG'?(c.m=='LM317'?['ADJ','OUT','IN']:['IN','GND','OUT']):PINS[c.k]?[...PINS[c.k]]:c.k=='DC'||c.k=='E'?['+','−']:['A','K'];
+ if(['R','C','SW','AC'].includes(c.k))return'';
+ return`<svg width="170" height="64" viewBox="0 0 170 64"><rect x="10" y="4" width="150" height="26" rx="6" fill="#333"/>${l.map((x,i)=>{const p=l.length>2?35+i*50:50+i*70;return`<path d="M${p} 30v14" stroke="#ccc" stroke-width="4"/><text x="${p}" y="60" text-anchor="middle" fill="#ffe135" font-size="13">${i+1} ${x}</text>`}).join('')}</svg>`}
+function sheet(){
+ const c=selP,e=$('sheet');
+ if(!c||c.k=='W'||tool!='sel'){e.classList.remove('open');return}
+ const S=spec(c);e.innerHTML=`<b>${S.n||NAMES[c.k]}</b><br><small>${specs(c,S)}</small><br>${pinout(c)}<div id="live"></div><div class="row"><button data-a="rep">Replace</button><button data-a="rot">Rotate</button><button data-a="del">Delete</button><button data-a="x">Close</button></div>`;e.classList.add('open');live()}
+function live(){
+ const c=selP;if(!c||!$('sheet').innerHTML)return;
+ const d=c.rd,h=c.burn?0:Math.max(0,1-(c.heat||0));
+ $('live').innerHTML=(c.burn?'<b style="color:#f55">DAMAGED. Tap Replace.</b>':d?`${F(d.V,'V')} · ${F(d.I,'A')} · ${F(d.P,'W')}${c.k=='REG'?' · out '+F(c.out,'V'):''}${c.q>1?' <b style="color:#fa0">OVER LIMIT</b>':''}`:'Turn power on for live readings.')+`<div class="bar"><i style="width:${h*100}%;background:hsl(${h*120},80%,50%)"></i></div>`}
+$('sheet').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+ if(a=='rep'){Object.assign(selP,{burn:0,heat:0,vc:0,s:{}});changed()}else if(a=='rot')$('brot').onclick();else if(a=='del')$('bdel').onclick();else selP=null;sheet()};
+$('bvolt').onclick=e=>{volts=!volts;e.target.classList.toggle('on',volts);render()};
+function flip(x){if(x==bottom)return;bottom=x;bg=base();const b=$('board');b.classList.remove('flip');void b.getBoundingClientRect();b.classList.add('flip');render()}
+$('opts').onclick=e=>{if(e.target.hasAttribute('data-smd')){smd=!smd;options();flip(smd)}};
+function changed(){short=null;msg='';save();render()}
+function tri(h,dir){const c=h%16,r=h/16|0,[dx,dy]=DIR[dir],a=[0,1,2].map(i=>[c+dx*i,r+dy*i]);return a.every(([x,y])=>x>=0&&x<16&&y>=0&&y<10)?a.map(([x,y])=>y*16+x):null}
+function add(h){
+ const m=opt.m[tool]||(LIB[tool]&&LIB[tool][0].n),c={k:tool,h,s:{},m,g:opt.g[tool],w:opt.w,col:opt.W,v:opt[tool],rt:opt.rating,smd:smd&&!['DC','AC','SW'].includes(tool),on:false,dir:0};
+ if(tool=='LED')c.v=spec(c).col;
+ parts.push(c);selP=c;changed()}
+$('board').onclick=e=>{
+ const b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*350,y=(e.clientY-b.top)/b.height*230;
+ let col=Math.round((x-25)/20);const row=Math.round((y-25)/20);
+ if(col<0||col>15||row<0||row>9)return;if(bottom)col=15-col;
+ const h=row*16+col;
+ if(tool=='PR'||tool=='PB'){pr[tool=='PR'?0:1]=h;rms=0;beeped='';if(tool=='PR')tool='PB';options()}
+ else if(tool=='sel'){
+  const dist=c=>{const a=XY(c.h[0]),z=XY(c.h.at(-1)),dx=z[0]-a[0],dy=z[1]-a[1],q=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-q*dx,y-a[1]-q*dy)-(c.k=='W'?0:2)};
+  const hit=[...parts].reverse().sort((a,b)=>dist(a)-dist(b))[0];
+  selP=hit&&dist(hit)<10?hit:null;
+  if(selP&&selP.k=='SW'){selP.on=!selP.on;tone(500,.04);changed()}
+  sheet()}
+ else if(PINS[tool]){const d=[0,1,2,3].find(d=>tri(h,d));add(tri(h,d));selP.dir=d;save()}
+ else if(first==null){first=h;tone(1200,.03)}
+ else if(first!=h){const a=first;first=null;add([a,h]);tone(900,.05)}
+ render()};
+$('brot').onclick=()=>{const c=selP;if(!c)return;
+ if(PINS[c.k]){for(let i=1;i<4;i++){const d=(c.dir+i)%4,h=tri(c.h[0],d);if(h){c.h=h;c.dir=d;break}}}else c.h.reverse();
+ c.s={};c.vc=0;changed()};
+$('bdel').onclick=()=>{if(selP){parts=parts.filter(c=>c!=selP);selP=null;changed()}else msg='Choose Select and tap a part first'};
+let arm=0;
+$('bclear').onclick=e=>{const b=e.target;if(!arm){b.textContent='Tap again to clear';arm=setTimeout(()=>{arm=0;b.textContent='Clear board'},3000);return}
+ clearTimeout(arm);arm=0;b.textContent='Clear board';parts=[];pr=[null,null];selP=first=null;power(false);changed()};
+$('bflip').onclick=()=>flip(!bottom);
+$('bzoom').onclick=()=>$('board').classList.toggle('zoom');
+$('power').onclick=()=>{power(!on);msg='';tone(on?700:300,.1);render()};
+[0,1].forEach(i=>$('t'+i).onclick=()=>{$('meter').hidden=!!i;$('hb').hidden=!i;document.body.classList.toggle('board',!!i);$('t0').classList.toggle('on',!i);$('t1').classList.toggle('on',!!i);if(!i){power(false);selP=null;sheet()}});
+options();render();
+setInterval(()=>{if($('hb').hidden)return;step();strip();live();render()},50);
+})();
 </script>
 </body>
 </html>
