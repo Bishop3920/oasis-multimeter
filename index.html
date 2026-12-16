@@ -70,6 +70,7 @@ button,select,input{transition:.2s}button:active{transform:scale(.95)}.on{box-sh
 #sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:auto;max-height:55vh;overflow:auto;background:#14202af5;border-radius:20px 20px 0 0;padding:14px 90px calc(14px + env(safe-area-inset-bottom)) 14px;transform:translateY(110%);transition:transform .35s;z-index:4}
 #sheet.open{transform:none}.bar{height:12px;border-radius:8px;background:#333;overflow:hidden}.bar i{display:block;height:100%;transition:width .2s}
 #bubble{position:fixed;right:8px;bottom:112px;max-width:200px;background:#fff;color:#111;border-radius:14px 14px 2px 14px;padding:8px 12px;font-weight:700;z-index:6;opacity:0;transition:.3s;pointer-events:none}#bubble.show{opacity:1;transform:translateY(-6px)}
+#board *{pointer-events:none}
 </style>
 </head>
 <body>
@@ -530,7 +531,7 @@ function base(){
  for(let r=0;r<10;r++)s+=tx(9,Y(r)+3,r+1)+tx(341,Y(r)+3,r+1);
  for(let h=0;h<160;h++){const[x,y]=XY(h);s+=circ(x,y,5,'url(#cu)')+circ(x,y,2,'#0a1a10')}
  return s+tx(175,218,bottom?'BOTTOM (mirrored)':'TOP · OASIS LAB','#fff',6)}
-let bg=base();
+let bg=base(),drawn='';
 function render(){
  let s=bg;
  if(volts&&sol){const u=[...new Set(parts.flatMap(c=>c.h))].map(h=>[h,sol.at(h)]).filter(x=>x[1]!=null),lo=Math.min(...u.map(x=>x[1])),hi=Math.max(...u.map(x=>x[1]));u.forEach(([h,x])=>s+=circ(...XY(h),10,`hsl(${220+140*(x-lo)/(hi-lo||1)},100%,55%)`,.75))}
@@ -539,7 +540,7 @@ function render(){
  if(first!=null)s+=circ(...XY(first),8,'none',1,'stroke="#fff" stroke-width="2"');
  pr.forEach((h,i)=>{if(h!=null){const[x,y]=XY(h),c=i?'#111':'#e22';s+=ln([x,y],[x+(i?-9:9),y-22],c,4)+circ(x,y,3,c,1,'stroke="#fff"')}});
  if(short&&Date.now()-short.t<1500){const[x,y]=XY(short.h);for(let i=0;i<10;i++){const q=Math.random()*7,d=8+Math.random()*25;s+=ln([x,y],[x+Math.cos(q)*d,y+Math.sin(q)*d],'#ffe600',2)}}
- $('board').innerHTML=s}
+ if(s!=drawn)$('board').innerHTML=drawn=s}
 /* ---- UI ---- */
 const E=[];for(let d=1;d<=1e5;d*=10)E12.forEach(e=>E.push(+(e*d).toPrecision(2)));E.push(1e6);
 Object.assign(PIX,{t:['.#####.','#######','#######','.#.#.#.','.#.#.#.'],w:['##.....','..#....','...#...','....#..','.....##'],s:['.....#.','....#..','...#...','..#....','##...##'],u:['.#.#.#.','#######','##o####','#######','.#.#.#.']});
